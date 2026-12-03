@@ -1,17 +1,22 @@
 package com.example.proj.controllers;
 
 import com.example.proj.commands.RequestTracker;
+import com.example.proj.content.ContentProxy;
 import com.example.proj.model.*;
 import com.example.proj.news.NewsItem;
 import com.example.proj.news.NewsScheduler;
+import com.example.proj.persistence.NodeContentRepository;
 import com.example.proj.persistence.NodeRepository;
 import com.example.proj.persistence.RelationRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
 
 import static com.example.proj.controllers.Found.found;
 
@@ -21,6 +26,7 @@ public class NewsController {
     @Autowired private RequestTracker tracker;
     @Autowired private NodeRepository nodes;
     @Autowired private RelationRepository relations;
+    @Autowired private NodeContentRepository contents;
 
     // statusul se vede la GET /requests/{id}
     @PostMapping("/news/fetch") @ResponseStatus(HttpStatus.ACCEPTED)
@@ -39,5 +45,15 @@ public class NewsController {
         Node news = found(nodes.findById(id).filter(n -> n.getType() == NodeType.NEWS)), parent = found(nodes.findById(parentId));
         if (!relations.existsByParentIdAndChildIdAndKind(parentId, id, RelationKind.ATTACHED))
             relations.save(new Relation(parent, news, RelationKind.ATTACHED));
+    }
+
+    // continutul complet, incarcat la cerere prin ContentProxy
+    @GetMapping(value = "/nodes/{id}/content", produces = MediaType.TEXT_PLAIN_VALUE)
+    public String content(@PathVariable Long id) {
+        try {
+            return new ContentProxy(contents, id).body();
+        } catch (NoSuchElementException e) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
     }
 }

@@ -1,0 +1,20 @@
+package com.example.proj.content;
+
+import com.example.proj.model.NodeContent;
+import com.example.proj.persistence.NodeContentRepository;
+import org.junit.jupiter.api.Test;
+import java.util.Optional;
+
+import static org.mockito.Mockito.*;
+
+class ContentProxyTest {
+    @Test void loadsOnlyOnFirstCall() {
+        NodeContentRepository repo = mock(NodeContentRepository.class);
+        when(repo.findByNodeId(1L)).thenReturn(Optional.of(mock(NodeContent.class)));
+        ContentProxy proxy = new ContentProxy(repo, 1L);
+        verifyNoInteractions(repo);
+        proxy.body();
+        proxy.body();
+        verify(repo, times(1)).findByNodeId(1L);
+    }
+}

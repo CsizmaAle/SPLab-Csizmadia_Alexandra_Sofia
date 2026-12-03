@@ -11,6 +11,7 @@ import java.time.Instant;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -30,5 +31,11 @@ class NewsControllerTest extends ApiTest {
         mvc.perform(post("/news/" + n.getId() + "/save/" + lazarus)).andExpect(status().isNoContent());
         mvc.perform(get("/tree/groups/" + lazarus + "/children")).andExpect(jsonPath("$[?(@.name == 'Lazarus Group news')]", hasSize(1)));
         mvc.perform(post("/news/999999/save/" + lazarus)).andExpect(status().isNotFound());
+    }
+
+    @Test void contentEndpoint() throws Exception {
+        Node n = pipeline.process(new Article("Some news", "s", "https://x/2", Instant.now(), "full body")).orElseThrow();
+        mvc.perform(get("/nodes/" + n.getId() + "/content")).andExpect(status().isOk()).andExpect(content().string("full body"));
+        mvc.perform(get("/nodes/" + nodes.findByExternalId("G0032").orElseThrow().getId() + "/content")).andExpect(status().isNotFound());
     }
 }
