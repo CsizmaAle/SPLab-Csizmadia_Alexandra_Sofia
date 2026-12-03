@@ -1,18 +1,43 @@
 package com.example.proj.controllers;
 
 import com.example.proj.commands.RequestTracker;
+import com.example.proj.model.*;
+import com.example.proj.news.NewsItem;
 import com.example.proj.news.NewsScheduler;
+import com.example.proj.persistence.NodeRepository;
+import com.example.proj.persistence.RelationRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
+import java.util.List;
 import java.util.Map;
+
+import static com.example.proj.controllers.Found.found;
 
 @RestController
 public class NewsController {
     @Autowired private NewsScheduler scheduler;
     @Autowired private RequestTracker tracker;
+    @Autowired private NodeRepository nodes;
+    @Autowired private RelationRepository relations;
 
     // statusul se vede la GET /requests/{id}
     @PostMapping("/news/fetch") @ResponseStatus(HttpStatus.ACCEPTED)
     public Map<String, String> fetch() { return Map.of("requestId", tracker.track(scheduler.fetch())); }
+
+    // ultimele 50 de stiri, cele mai noi primele, cu sugestiile lor
+    @GetMapping("/news")
+    public List<NewsItem> list() {
+        return nodes.findTop50BySourceOrderByCreatedAtDesc(Source.FEED).stream().map(n -> new NewsItem(n,
+            relations.findByChildIdAndKind(n.getId(), RelationKind.SUGGESTED).stream().map(Relation::getParent).toList())).toList();
+    }
+
+    // ataseaza stirea la nod; a doua oara nu mai creeaza relatia
+    @PostMapping("/news/{id}/save/{parentId}") @ResponseStatus(HttpStatus.NO_CONTENT) @Transactional
+    public void save(@PathVariable Long id, @PathVariable Long parentId) {
+        Node news = found(nodes.findById(id).filter(n -> n.getType() == NodeType.NEWS)), parent = found(nodes.findById(parentId));
+        if (!relations.existsByParentIdAndChildIdAndKind(parentId, id, RelationKind.ATTACHED))
+            relations.save(new Relation(parent, news, RelationKind.ATTACHED));
+    }
 }
