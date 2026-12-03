@@ -5,6 +5,8 @@ import com.example.proj.content.ContentProxy;
 import com.example.proj.model.*;
 import com.example.proj.news.NewsItem;
 import com.example.proj.news.NewsScheduler;
+import com.example.proj.observers.NewsSubject;
+import com.example.proj.observers.SseObserver;
 import com.example.proj.persistence.NodeContentRepository;
 import com.example.proj.persistence.NodeRepository;
 import com.example.proj.persistence.RelationRepository;
@@ -14,6 +16,7 @@ import org.springframework.http.MediaType;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
@@ -27,6 +30,7 @@ public class NewsController {
     @Autowired private NodeRepository nodes;
     @Autowired private RelationRepository relations;
     @Autowired private NodeContentRepository contents;
+    @Autowired private NewsSubject subject;
 
     // statusul se vede la GET /requests/{id}
     @PostMapping("/news/fetch") @ResponseStatus(HttpStatus.ACCEPTED)
@@ -55,5 +59,18 @@ public class NewsController {
         } catch (NoSuchElementException e) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
+    }
+
+    // stirile noi, live; cele vechi le ia pagina din GET /news
+    @GetMapping("/news/stream")
+    public SseEmitter stream() {
+        SseEmitter emitter = new SseEmitter(0L); // 0 = conexiunea nu expira
+        SseObserver o = new SseObserver(emitter);
+        subject.attach(o);
+        // clientul s-a deconectat: observerul e scos din lista
+        emitter.onCompletion(() -> subject.detach(o));
+        emitter.onTimeout(() -> subject.detach(o));
+        emitter.onError(e -> subject.detach(o));
+        return emitter;
     }
 }
