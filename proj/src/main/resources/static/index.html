@@ -55,7 +55,12 @@
   #newGroup { grid-template-columns: 1fr auto; margin-bottom: 12px; }
   .head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
   .head h2 { margin: 0; }
-  .item { padding: 10px 0; border-top: 1px solid var(--line); }
+  .live { margin-left: 6px; color: var(--muted); font-size: 12px; font-weight: 400; }
+  .live::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 4px; border-radius: 50%; background: var(--line); }
+  .live.on { color: #1e7a46; }
+  .live.on::before { background: #2fa55f; }
+  .item { margin: 0 -8px; padding: 10px 8px; border-top: 1px solid var(--line); transition: background 1.5s; }
+  .item.fresh { background: #dcf1e3; }
   .item p { margin: 6px 0 0; }
   .item .meta { margin: 0 0 2px; font-size: 13px; }
   .item h3 a { color: inherit; text-decoration: none; }
@@ -99,7 +104,7 @@
   </section>
   <section id="details"><h2>Detalii</h2><p class="empty">Alege un nod din arbore.</p></section>
   <section id="news">
-    <div class="head"><h2>Stiri</h2><button id="fetchNews">Adu stiri acum</button></div>
+    <div class="head"><h2>Stiri <span id="live" class="live" title="Se conecteaza...">live</span></h2><button id="fetchNews">Adu stiri acum</button></div>
     <div id="newsList"><p class="empty">Nicio stire inca.</p></div>
   </section>
 </main>
@@ -269,16 +274,16 @@ $('newGroup').onsubmit = async e => {
 const TAGS = { ransomware: 'Ransomware', phishing: 'Phishing', vulnerability: 'Vulnerabilitate', breach: 'Bresa de date', malware: 'Malware', other: 'Altele' };
 // butoanele de salvare merg doar cand e un nod selectat
 const canSave = () => document.querySelectorAll('.save').forEach(b => b.disabled = !selected);
+const fresh = new Set(); // stirile venite live, evidentiate cateva secunde (si dupa reincarcarea listei)
 
 async function loadNews() {
   const list = await api('/news');
   $('newsList').replaceChildren(...list.length ? list.map(newsItem) : [el('p', { className: 'empty', textContent: 'Nicio stire inca.' })]);
-  canSave();
 }
 
 function newsItem({ news: n, suggestions }) {
   const body = el('div', { className: 'text', hidden: true });
-  const save = el('button', { className: 'save', textContent: 'Salveaza in nodul selectat', title: 'Alege intai un nod din arbore' });
+  const save = el('button', { className: 'save', textContent: 'Salveaza in nodul selectat', title: 'Alege intai un nod din arbore', disabled: !selected });
   save.onclick = async () => {
     const id = selected;
     await api(`/news/${n.id}/save/${id}`, 'POST');
@@ -306,13 +311,31 @@ function newsItem({ news: n, suggestions }) {
     document.querySelector(`#tree .node[data-id="${s.id}"]`)?.scrollIntoView({ block: 'nearest' });
   } }));
   const date = new Date(n.createdAt).toLocaleDateString('ro-RO', { day: 'numeric', month: 'short', year: 'numeric' });
-  return el('article', { className: 'item' },
+  const item = el('article', { className: fresh.has(n.id) ? 'item fresh' : 'item' },
     el('p', { className: 'meta' }, el('span', { className: 'tag ' + n.tag, textContent: TAGS[n.tag] ?? n.tag }), ' ' + date),
     el('h3', {}, /^https?:/i.test(n.url) ? el('a', { href: n.url, target: '_blank', rel: 'noopener', textContent: n.name }) : n.name),
     pins.length ? el('p', { className: 'pins' }, ...pins) : '',
     el('p', { className: 'actions' }, save, ' ', read),
     body);
+  item.dataset.id = n.id;
+  return item;
 }
+
+// stirile noi vin prin SSE fara sugestii: apar imediat primele, iar dupa o rafala lista se reincarca cu sugestiile
+const live = new EventSource('/news/stream');
+let reload;
+live.onopen = () => Object.assign($('live'), { className: 'live on', title: 'Conectat: stirile noi apar singure' });
+live.onerror = () => Object.assign($('live'), { className: 'live', title: 'Deconectat, se reincearca...' }); // EventSource se reconecteaza singur
+live.onmessage = e => {
+  const n = JSON.parse(e.data), list = $('newsList');
+  fresh.add(n.id);
+  setTimeout(() => { fresh.delete(n.id); list.querySelector(`.item[data-id="${n.id}"]`)?.classList.remove('fresh'); }, 6000);
+  list.querySelector('.empty')?.remove();
+  list.prepend(newsItem({ news: n, suggestions: [] }));
+  while (list.children.length > 50) list.lastChild.remove();
+  clearTimeout(reload);
+  reload = setTimeout(loadNews, 3000);
+};
 
 $('fetchNews').onclick = () => track('/news/fetch', s => {
   $('fetchNews').disabled = s.status === 'PENDING';
