@@ -13,6 +13,7 @@ public interface NodeRepository extends JpaRepository<Node, Long> {
     Optional<Node> findByExternalId(String externalId);
     List<Node> findByTypeOrderByName(NodeType type);
     List<Node> findBySource(Source source);
+    List<Node> findTop50BySourceOrderByCreatedAtDesc(Source source);
     boolean existsByUrl(String url);
 
     // locate, nu like: % si _ din text se cauta ca atare
