@@ -30,4 +30,10 @@ class QueryCountTest extends HttpTest {
         for (int i = 0; i < 10; i++) add("/nodes/" + id("G0032") + "/children", Map.of("type", "NOTE", "name", "n" + i));
         assertThat(queries(url)).isEqualTo(before);
     }
+
+    // unul pentru stiri, unul pentru toate sugestiile lor
+    @Test void newsUseTwoQueries() {
+        for (int i = 0; i < 5; i++) news("Lazarus Group WannaCry " + i, "https://x/" + i, "b");
+        assertThat(queries("/news")).isEqualTo(2);
+    }
 }

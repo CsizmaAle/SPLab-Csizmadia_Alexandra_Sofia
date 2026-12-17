@@ -1,5 +1,8 @@
 package com.example.proj;
 
+import com.example.proj.model.Node;
+import com.example.proj.news.Article;
+import com.example.proj.news.NewsPipeline;
 import com.example.proj.persistence.NodeContentRepository;
 import com.example.proj.persistence.NodeRepository;
 import com.example.proj.persistence.RelationRepository;
@@ -11,6 +14,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.client.RestTestClient;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -26,6 +30,7 @@ public abstract class HttpTest {
     @Autowired protected NodeRepository nodes;
     @Autowired protected RelationRepository relations;
     @Autowired protected NodeContentRepository contents;
+    @Autowired protected NewsPipeline pipeline;
     protected RestTestClient http;
 
     @BeforeEach void importMitre() {
@@ -53,6 +58,10 @@ public abstract class HttpTest {
     // creeaza un nod si intoarce id-ul lui
     protected long add(String url, Map<String, ?> node) {
         return JsonPath.<Number>read(body(http.post().uri(url).body(node).exchange().expectStatus().isCreated()), "$.id").longValue();
+    }
+
+    protected Node news(String title, String url, String body) {
+        return pipeline.process(new Article(title, "", url, Instant.now(), body)).orElseThrow();
     }
 
     protected long id(String externalId) { return nodes.findByExternalId(externalId).orElseThrow().getId(); }

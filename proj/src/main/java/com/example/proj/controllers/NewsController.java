@@ -23,6 +23,7 @@ import java.util.Map;
 import java.util.NoSuchElementException;
 
 import static com.example.proj.controllers.Found.found;
+import static java.util.stream.Collectors.*;
 
 @RestController
 public class NewsController {
@@ -40,8 +41,10 @@ public class NewsController {
     // ultimele 50 de stiri, cele mai noi primele, cu sugestiile lor
     @GetMapping("/news")
     public List<NewsItem> list() {
-        return nodes.findTop50BySourceOrderByCreatedAtDesc(Source.FEED).stream().map(n -> new NewsItem(n,
-            relations.findByChildIdAndKind(n.getId(), RelationKind.SUGGESTED).stream().map(Relation::getParent).toList())).toList();
+        List<Node> news = nodes.findTop50BySourceOrderByCreatedAtDesc(Source.FEED);
+        Map<Long, List<Node>> suggestions = relations.findByChildren(news.stream().map(Node::getId).toList(), RelationKind.SUGGESTED).stream()
+            .collect(groupingBy(r -> r.getChild().getId(), mapping(Relation::getParent, toList())));
+        return news.stream().map(n -> new NewsItem(n, suggestions.getOrDefault(n.getId(), List.of()))).toList();
     }
 
     // ataseaza stirea la nod; a doua oara nu mai creeaza relatia
