@@ -15,6 +15,8 @@
     <description>Project</description>
     <properties>
         <java.version>21</java.version>
+        <!-- peste versiunea din Spring Boot 4.1.1 (42.7.13), care are vulnerabilitati cunoscute -->
+        <postgresql.version>42.7.15</postgresql.version>
     </properties>
     <dependencies>
         <dependency>
@@ -31,6 +33,19 @@
             <groupId>com.h2database</groupId>
             <artifactId>h2</artifactId>
             <scope>runtime</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <scope>runtime</scope>
+            <exclusions>
+                <!-- doar adnotari, nefolosite la rulare -->
+                <exclusion>
+                    <groupId>org.checkerframework</groupId>
+                    <artifactId>checker-qual</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
 
         <dependency>

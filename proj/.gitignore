@@ -31,3 +31,7 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Parolele bazei de date ###
+db.properties
+db-test.properties

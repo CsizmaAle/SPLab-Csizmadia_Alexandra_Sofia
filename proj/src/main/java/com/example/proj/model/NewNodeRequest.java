@@ -7,6 +7,7 @@ public record NewNodeRequest(NodeType type, String name, String text, String url
         name = name.strip();
         if (name.length() > 255 || url != null && url.length() > 255 || text != null && text.length() > 20_000)
             throw new IllegalArgumentException("text prea lung");
+        if ((name + text + url).indexOf('\0') >= 0) throw new IllegalArgumentException("caracter invalid");
     }
 
     public Node toNode() {
