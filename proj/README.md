@@ -21,7 +21,7 @@ cd proj
 
 The app starts on `http://localhost:8081`. Stop it with `Ctrl + C`.
 
-First press **Importa MITRE** to fill the database. News is fetched every 30 minutes or with **Adu stiri acum**.
+First press **Importa MITRE** to fill the database: news fetched before the import finishes gets no suggestions. News is fetched every 30 minutes or with **Adu stiri acum**.
 
 
 ### Endpoints

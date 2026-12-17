@@ -6,6 +6,7 @@ import com.example.proj.model.Source;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -15,6 +16,8 @@ public interface NodeRepository extends JpaRepository<Node, Long> {
     List<Node> findBySource(Source source);
     List<Node> findTop50BySourceOrderByCreatedAtDesc(Source source);
     boolean existsByUrl(String url);
+    @Query("select n from Node n where n.type in :types and locate(n.name, :text) > 0")
+    List<Node> findMentioned(String text, Collection<NodeType> types);
 
     // locate, nu like: % si _ din text se cauta ca atare
     @Query("""
