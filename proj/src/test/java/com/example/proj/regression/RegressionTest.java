@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -58,5 +59,14 @@ class RegressionTest extends HttpTest {
         http.delete().uri("/nodes/" + note).exchange().expectStatus().isNoContent();
         http.get().uri("/nodes/" + note).exchange().expectStatus().isNotFound();
         http.delete().uri("/nodes/" + id("G0032")).exchange().expectStatus().isBadRequest();
+    }
+
+    // PostgreSQL nu poate salva caracterul nul
+    @Test void rejectsNullCharacter() {
+        for (String field : List.of("name", "text", "url")) {
+            Map<String, String> node = new HashMap<>(Map.of("type", "NOTE", "name", "x"));
+            node.put(field, "a\0b");
+            http.post().uri("/nodes/" + id("G0032") + "/children").body(node).exchange().expectStatus().isBadRequest();
+        }
     }
 }

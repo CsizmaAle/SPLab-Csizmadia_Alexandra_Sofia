@@ -1,6 +1,7 @@
 package com.example.proj.model;
 
 import jakarta.persistence.*;
+import org.hibernate.Length;
 
 @Entity
 public class NodeContent {
@@ -8,7 +9,7 @@ public class NodeContent {
     private Long id;
     @OneToOne
     private Node node;
-    @Lob
+    @Column(length = Length.LONG32) // nu @Lob: PostgreSQL l-ar citi doar in tranzactie
     private String body;
 
     protected NodeContent() {}
