@@ -1,13 +1,8 @@
 package com.example.proj.regression;
 
 import com.example.proj.HttpTest;
-import com.example.proj.model.Node;
-import com.example.proj.news.Article;
-import com.example.proj.news.NewsPipeline;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -17,12 +12,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 // raspunsurile API-ului, care trebuie sa ramana la fel dupa mutarea bazei de date
 @Tag("regresie")
 class RegressionTest extends HttpTest {
-    @Autowired NewsPipeline pipeline;
-
-    Node news(String title, String url, String body) {
-        return pipeline.process(new Article(title, "", url, Instant.now(), body)).orElseThrow();
-    }
-
     @Test void tree() {
         assertThat(this.<List<String>>json("$[*].name", "/tree/groups")).containsExactly("Lazarus Group");
         assertThat(this.<List<String>>json("$[*].name", "/tree/tactics")).containsExactly("Execution", "Impact");
