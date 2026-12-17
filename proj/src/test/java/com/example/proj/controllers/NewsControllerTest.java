@@ -33,6 +33,11 @@ class NewsControllerTest extends ApiTest {
         mvc.perform(post("/news/999999/save/" + lazarus)).andExpect(status().isNotFound());
     }
 
+    // fara un prim mesaj, browserul nu stie ca s-a conectat pana la prima stire
+    @Test void streamAnswersImmediately() throws Exception {
+        mvc.perform(get("/news/stream")).andExpect(status().isOk()).andExpect(content().string(":ok\n\n"));
+    }
+
     @Test void contentEndpoint() throws Exception {
         Node n = pipeline.process(new Article("Some news", "s", "https://x/2", Instant.now(), "full body")).orElseThrow();
         mvc.perform(get("/nodes/" + n.getId() + "/content")).andExpect(status().isOk()).andExpect(content().string("full body"));

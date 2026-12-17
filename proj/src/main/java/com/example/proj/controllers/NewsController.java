@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
+import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
@@ -63,7 +64,7 @@ public class NewsController {
 
     // stirile noi, live; cele vechi le ia pagina din GET /news
     @GetMapping("/news/stream")
-    public SseEmitter stream() {
+    public SseEmitter stream() throws IOException {
         SseEmitter emitter = new SseEmitter(0L); // 0 = conexiunea nu expira
         SseObserver o = new SseObserver(emitter);
         subject.attach(o);
@@ -71,6 +72,7 @@ public class NewsController {
         emitter.onCompletion(() -> subject.detach(o));
         emitter.onTimeout(() -> subject.detach(o));
         emitter.onError(e -> subject.detach(o));
+        emitter.send(SseEmitter.event().comment("ok")); // raspunde imediat, ca pagina sa stie ca e conectata
         return emitter;
     }
 }
