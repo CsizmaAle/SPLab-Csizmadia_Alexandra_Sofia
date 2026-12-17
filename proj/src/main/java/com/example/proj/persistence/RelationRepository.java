@@ -14,6 +14,11 @@ public interface RelationRepository extends JpaRepository<Relation, Long> {
     boolean existsByParentIdAndChildIdAndKind(Long parentId, Long childId, RelationKind kind);
     @Query("select r.child from Relation r where r.parent.id = :parentId and r.kind in :kinds order by r.child.name")
     List<Node> findChildren(Long parentId, Collection<RelationKind> kinds);
+    record ChildOf(Long parentId, Node child) {}
+    @Query("""
+        select new com.example.proj.persistence.RelationRepository$ChildOf(r.parent.id, r.child) from Relation r
+        where r.parent.id in :parentIds and r.kind in :kinds order by r.child.name""")
+    List<ChildOf> findChildrenOf(Collection<Long> parentIds, Collection<RelationKind> kinds);
     void deleteByKindIn(Collection<RelationKind> kinds);
     void deleteByParentIdOrChildId(Long parentId, Long childId);
 }
