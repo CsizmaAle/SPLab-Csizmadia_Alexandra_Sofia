@@ -45,10 +45,17 @@ First press **Importa MITRE** to fill the database. News is fetched every 30 min
 | GET | `/news/stream` | new news items, live (SSE) |
 
 
-### H2 database
+### Database
 
-The data is saved in `~/h2db/cyberhub`.
+The data is kept in PostgreSQL on another machine ([Supabase](https://supabase.com)). The address is read from `db.properties`, which is not in git:
 
-H2 console: `http://localhost:8081/h2-console`
+```bash
+cp db.properties.example db.properties
+```
 
+Fill it in with the values from Supabase: **Connect → Session pooler**. The tables are created at the first start.
 
+Without `db.properties` the app uses a local H2 database, saved in `~/h2db/cyberhub`.
+The startup log shows which one is used: `jdbc:postgresql` or `jdbc:h2`.
+
+Free Supabase projects are paused after about 7 days without activity. Resume the project from the dashboard before starting the app.
