@@ -4,12 +4,14 @@ import com.example.proj.model.Node;
 import com.example.proj.model.NodeType;
 import com.example.proj.model.RelationKind;
 import com.example.proj.model.Source;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import java.util.Map;
 
 import static java.util.stream.Collectors.toMap;
 import static org.assertj.core.api.Assertions.assertThat;
 
+@Tag("unit")
 class MitreStixAdapterTest {
     MitreData data = new MitreStixAdapter().adapt(getClass().getResourceAsStream("/stix-mini.json"));
 
