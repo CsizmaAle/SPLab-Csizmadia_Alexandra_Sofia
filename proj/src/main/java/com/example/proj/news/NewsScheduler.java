@@ -16,6 +16,6 @@ public class NewsScheduler {
 
     public CompletableFuture<Integer> fetch() { return executor.execute(new FetchNewsCommand(sources, pipeline)); }
 
-    @Scheduled(fixedDelayString = "${news.fetch-interval-ms}", initialDelay = 10000)
+    @Scheduled(fixedDelayString = "${news.fetch-interval-ms}", initialDelayString = "${news.initial-delay-ms:10000}")
     void scheduledFetch() { fetch(); }
 }
