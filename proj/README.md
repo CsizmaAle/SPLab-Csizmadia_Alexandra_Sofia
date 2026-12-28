@@ -59,3 +59,23 @@ Without `db.properties` the app uses a local H2 database, saved in `~/h2db/cyber
 The startup log shows which one is used: `jdbc:postgresql` or `jdbc:h2`.
 
 Free Supabase projects are paused after about 7 days without activity. Resume the project from the dashboard before starting the app.
+
+
+### Tests
+
+| Type | What it checks | Command | Tests |
+|---|---|---|---|
+| All | everything below | `./mvnw test` | 115 |
+| Unit | one class at a time, without Spring or a database | `./mvnw test -Dgroups=unit` | 47 |
+| Integration | repositories, import and controllers, with Spring and a database | `./mvnw test -DexcludedGroups=unit,regresie,validare` | 51 |
+| Regression | the API answers the same after the database was moved | `./mvnw test -Dgroups=regresie` | 9 |
+| Validation | the app does what [`idee_proiect.txt`](idee_proiect.txt) asks, through the API, like a user | `./mvnw test -Dgroups=validare` | 8 |
+
+By default the tests use an in-memory H2 database, so they never touch the real data. To run them all on PostgreSQL:
+
+```bash
+cp db.properties.example db-test.properties   # fill it in, same as db.properties
+SPRING_PROFILES_ACTIVE=postgres ./mvnw test
+```
+
+They only write to the `test`, `http` and `validare` schemas; the real data is in `public`.
