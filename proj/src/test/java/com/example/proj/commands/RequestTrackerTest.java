@@ -1,10 +1,12 @@
 package com.example.proj.commands;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import java.util.concurrent.CompletableFuture;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+@Tag("unit")
 class RequestTrackerTest {
     RequestTracker tracker = new RequestTracker();
 
